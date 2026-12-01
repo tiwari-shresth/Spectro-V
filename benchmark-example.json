@@ -1,0 +1,23 @@
+{
+  "scope": "Local HTTP request plus JSON decode; 3 warmups per case; no browser or model",
+  "cases": {
+    "Current": {
+      "samples": 30,
+      "median_ms": 0.668,
+      "p95_ms": 0.878,
+      "runtime_model_tokens": null
+    },
+    "Historical": {
+      "samples": 30,
+      "median_ms": 0.707,
+      "p95_ms": 1.232,
+      "runtime_model_tokens": null
+    },
+    "Contradiction": {
+      "samples": 30,
+      "median_ms": 0.743,
+      "p95_ms": 0.86,
+      "runtime_model_tokens": null
+    }
+  }
+}
