@@ -9,7 +9,7 @@ from urllib.request import Request, urlopen
 import json
 
 from app import Server
-from engine import CASES, Mesh, seed_demo
+from engine import CASES, Mesh, parse_question, seed_demo
 
 
 class Reasoning(TestCase):
@@ -68,6 +68,27 @@ class Reasoning(TestCase):
         self.assertEqual(self.m.query('Shop','reminder','Direct','2026-11-05')['status'],'supported')
         self.assertEqual(self.m.query('Shop','reminder','Direct','2026-11-24')['status'],'dependency_gap')
 
+    def test_dependency_dispute_suppresses_derived_answer(self):
+        old = self.put()['id']
+        self.m.ingest('Shop', 'reminder', 'Direct', '10 days', '2026-11-02', 'SOP', .8, depends_on=old)
+        self.put('30 days', '2026-11-21', source='Conflicting memo')
+        before = self.m.query('Shop', 'reminder', 'Direct', '2026-11-20')
+        after = self.m.query('Shop', 'reminder', 'Direct', '2026-11-21')
+        self.assertEqual(before['status'], 'supported')
+        self.assertEqual((after['status'], after['answer']), ('dependency_gap', None))
+
+    def test_question_parser_is_bounded_and_transparent(self):
+        full = 'What was the return window for Harbor Helpdesk in UK web as of 2026-11-10?'
+        self.assertEqual(parse_question(full), dict(entity='Harbor Helpdesk', attribute='return window',
+                         context='UK web', as_of='2026-11-10'))
+        now = 'What is collection method for Harbor Helpdesk in UK web?'
+        self.assertNotIn('as_of', parse_question(now))
+        for invalid in ('Can you guess it?', 'What is the policy for Shop in UK as of yesterday?',
+                        'What is the policy for Shop in UK as of 2026-02-30?',
+                        'What is the policy for Shop in UK? What else?'):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                parse_question(invalid)
+
     def test_invalid_revision_has_no_side_effect(self):
         old = self.put()['id']
         for bad in (
@@ -105,6 +126,13 @@ class LocalApp(TestCase):
                             return json.load(response)
                     self.assertTrue(get('/api/graph')['edges'])
                     self.assertEqual(len(get('/api/cases')),3)
+                    shortcut = urlencode({'question': 'What was the return window for Harbor Helpdesk in UK web as of 2026-11-10?'})
+                    translated = get('/api/query?' + shortcut)
+                    self.assertEqual(translated['answer'], '14 days')
+                    self.assertEqual(translated['parsed_query']['context'], 'UK web')
+                    with self.assertRaises(HTTPError) as mixed:
+                        get('/api/query?' + shortcut + '&context=invalid')
+                    self.assertEqual(mixed.exception.code, 400)
                     query = dict(entity='Test',attribute='name',context='Demo')
                     endpoint = '/api/query?' + urlencode(query)
                     self.assertEqual(get(endpoint)['status'],'unknown')

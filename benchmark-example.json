@@ -3,20 +3,20 @@
   "cases": {
     "Current": {
       "samples": 30,
-      "median_ms": 0.668,
-      "p95_ms": 0.878,
+      "median_ms": 0.956,
+      "p95_ms": 1.18,
       "runtime_model_tokens": null
     },
     "Historical": {
       "samples": 30,
-      "median_ms": 0.707,
-      "p95_ms": 1.232,
+      "median_ms": 0.922,
+      "p95_ms": 1.212,
       "runtime_model_tokens": null
     },
     "Contradiction": {
       "samples": 30,
-      "median_ms": 0.743,
-      "p95_ms": 0.86,
+      "median_ms": 0.908,
+      "p95_ms": 1.113,
       "runtime_model_tokens": null
     }
   }

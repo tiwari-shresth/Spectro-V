@@ -8,7 +8,7 @@ from threading import RLock
 from time import perf_counter
 from urllib.parse import parse_qs, urlsplit
 
-from engine import CASES, Claim, Mesh, seed_demo
+from engine import CASES, Claim, Mesh, parse_question, seed_demo
 
 ROOT = Path(__file__).resolve().parent
 
@@ -53,8 +53,12 @@ class Handler(BaseHTTPRequestHandler):
                         ('name','entity','attribute','context','as_of','status','answer'), c)) for c in CASES])
                 if url.path == '/api/query':
                     args = {k:v[0] for k,v in parse_qs(url.query).items()}
+                    if 'question' in args:
+                        if len(args) != 1:
+                            raise ValueError('Send either a question or structured fields.')
+                        args = parse_question(args['question'])
                     result = self.server.mesh.query(**args)
-                    return self.reply(result | {"server_ms": round((perf_counter()-start)*1000, 3)})
+                    return self.reply(result | {"parsed_query": args} | {"server_ms": round((perf_counter()-start)*1000, 3)})
             return self.reply({'error': 'Not found'}, 404)
         except (ValueError, TypeError) as e:
             return self.reply({'error': str(e)}, 400)

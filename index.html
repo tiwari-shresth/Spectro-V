@@ -11,6 +11,10 @@
 <div class="layout">
 <section><h2>Retrieve evidence</h2>
 <div id="cases" aria-label="Example queries"></div>
+<form id="shortcut">
+<label>Question shortcut <input name="question" maxlength="540" placeholder="What is the return window for Harbor Helpdesk in UK web?" required></label>
+<button type="submit">Interpret and check</button></form>
+<details><summary>Supported question format</summary><p>What is [attribute] for [entity] in [context] as of YYYY-MM-DD? Omit the date to use today. This matches a fixed template, not a language model.</p></details>
 <form id="query"><div class="group">
 <label>Entity <input name="entity" value="Harbor Helpdesk" required></label>
 <label>Attribute <input name="attribute" value="return window" required></label>
@@ -54,22 +58,27 @@ async function api(url, options){
  return data;
 }
 const names={supported:'Supported by evidence',conflict:'Conflict: no answer selected',unknown:'No evidence on this date',dependency_gap:'Dependency gap: no answer selected'};
-async function run(){
+let requestVersion = 0;
+async function run(question){
+ const version=++requestVersion;
  const target=byId('answer'), mark=performance.now();
  try{
-  const values=new URLSearchParams([...new FormData(query)].filter(([,v])=>v));
+  const values=new URLSearchParams(question ? {question} : [...new FormData(query)].filter(([,v])=>v));
   const data=await api('/api/query?'+values);
+  if(version !== requestVersion)return;
+  if(question)for(const field of ['entity','attribute','context','as_of'])query.elements.namedItem(field).value=data.parsed_query[field] ?? '';
   const elapsed=(performance.now()-mark).toFixed(2);
   target.dataset.status=data.status;
   target.replaceChildren(node('strong',names[data.status]+(data.answer ? ': '+data.answer : '')),
     node('p','As of '+data.as_of+(data.confidence===null?'':' · confidence '+data.confidence.toFixed(2))));
+  if(question)target.append(node('p','Interpreted as: '+[data.parsed_query.entity,data.parsed_query.attribute,data.parsed_query.context].join(' · ')));
   const note=node('p','Browser request + decode: '+elapsed+' ms · server: '+data.server_ms+' ms · runtime tokens: N/A');
   note.className='metric';target.append(note);
   table(byId('evidence'),['Claim','Source','Validity','State'],data.evidence.map(c=>[
     c.value,c.source,c.effective+' → '+(c.valid_until_exclusive??'open'),
     c.active?(c.dependency_ok?'Active':'Dependency invalid'):'Not active'
   ]));
- }catch(error){target.replaceChildren(node('p',error.message));byId('evidence').replaceChildren();}
+ }catch(error){if(version===requestVersion){delete target.dataset.status;target.replaceChildren(node('p',error.message));byId('evidence').replaceChildren();}}
 }
 async function graph(){
  const data=await api('/api/graph'), lookup=new Map(data.nodes.map(n=>[n.id,n]));
@@ -82,6 +91,7 @@ async function graph(){
  }
  table(byId('edges'),['From','Relationship','To'],data.edges.map(e=>[title(lookup.get(e.from)),e.relation.replaceAll('_',' '),title(lookup.get(e.to))]));
 }
+byId('shortcut').addEventListener('submit',e=>{e.preventDefault();run(new FormData(e.currentTarget).get('question'));});
 query.addEventListener('submit',e=>{e.preventDefault();run();});
 ingest.addEventListener('submit',async e=>{
  e.preventDefault(); const outcome=byId('outcome');

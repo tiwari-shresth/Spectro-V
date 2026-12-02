@@ -2,6 +2,7 @@
 from dataclasses import asdict, dataclass
 from datetime import date
 from math import isfinite
+import re
 from uuid import uuid4
 
 
@@ -42,9 +43,10 @@ class Mesh:
     def __init__(self, claims=()):
         self.claims = list(claims)
         self.index = {c.id: c for c in self.claims}
+        self.ends = {c.replaces: c.effective for c in self.claims if c.replaces}
 
     def end_date(self, claim):
-        return next((c.effective for c in self.claims if c.replaces == claim.id), None)
+        return self.ends.get(claim.id)
 
     def active(self, c, as_of):
         end = self.end_date(c)
@@ -98,6 +100,8 @@ class Mesh:
             decision = "stored"
         self.claims.append(claim)
         self.index[claim.id] = claim
+        if replaces:
+            self.ends[replaces] = effective
         return {"decision": decision, "id": claim.id, "conflicts": conflict}
 
     def query(self, entity, attribute, context, as_of=None):
@@ -112,6 +116,10 @@ class Mesh:
             while c.depends_on:
                 c = self.index[c.depends_on]
                 if not self.active(c, as_of):
+                    return False
+                # Be conservative: a disputed prerequisite cannot silently justify another claim.
+                if any(p.key == c.key and self.active(p, as_of) and
+                       p.value.casefold() != c.value.casefold() for p in self.claims):
                     return False
             return True
 
@@ -151,6 +159,29 @@ class Mesh:
                                   "corroborates" if a.value.casefold() == b.value.casefold() else "conflicts"})
         return {"nodes": [asdict(c) | {"valid_until_exclusive": self.end_date(c)} for c in self.claims],
                 "edges": edges}
+
+
+QUESTION = re.compile(
+    r"What (?:is|was) (?:the )?(?P<attribute>.+?) for (?P<entity>.+?)"
+    r" in (?P<context>.+?)(?: as of (?P<as_of>\d{4}-\d{2}-\d{2}))?\??",
+    re.IGNORECASE,
+)
+
+
+def parse_question(text):
+    """Translate just one documented sentence pattern; never invent missing fields."""
+    if not isinstance(text, str) or not 1 <= len(text.strip()) <= 540:
+        raise ValueError("Enter one question, up to 540 characters.")
+    match = QUESTION.fullmatch(text.strip())
+    if not match:
+        raise ValueError("Use: What is [attribute] for [entity] in [context] as of YYYY-MM-DD?")
+    result = match.groupdict()
+    if result["as_of"]:
+        parse_date(result["as_of"])
+    if any(" as of " in part.casefold() or "?" in part for part in
+           (result["attribute"], result["entity"], result["context"])):
+        raise ValueError("Use one question and a date in YYYY-MM-DD format.")
+    return {k: label(v, k) for k, v in result.items() if v is not None}
 
 
 CASES = [
