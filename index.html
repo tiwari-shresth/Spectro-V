@@ -1,116 +1,285 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MemoryMesh · Evidence workbench</title>
+<meta name="color-scheme" content="light">
+<title>MemoryMesh / Evidence workbench</title>
 <style>
-*{box-sizing:border-box}body{font:16px/1.5 system-ui,sans-serif;margin:0;background:#edf3f2;color:#183431}main{max-width:1100px;padding:24px;margin:auto}header{background:#123d38;color:#fff;border-radius:20px;padding:26px 32px;margin-bottom:22px}header p{color:#b9ded3;margin:3px 0}.eyebrow{font-size:.75rem;text-transform:uppercase;letter-spacing:.17em}h1{margin:4px 0;font-size:clamp(2rem,5vw,3.1rem)}h2{margin-top:0}.layout{display:grid;grid-template-columns:1fr .9fr;gap:18px}section{background:white;border:1px solid #cbddda;border-radius:16px;padding:20px;margin-bottom:18px}label{display:block;margin:8px 0;font-size:.9rem}button,input,select{font:inherit;border:1px solid #99b4af;border-radius:8px;padding:8px;min-width:0}input,select{display:block;width:100%;margin-top:2px}button{background:#e1eee9;color:#173c34;cursor:pointer;margin:0 4px 5px 0}button[type=submit]{background:#156355;color:white}.group{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.result{margin:14px 0;padding:12px;background:#eef7f4;border-left:4px solid #258778}.result[data-status=conflict]{background:#fff4de;border-color:#ad6118}.result p{margin:3px 0}.metric{font-size:.82rem;color:#355d56}.overflow{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{text-align:left;border-bottom:1px solid #d4e2df;padding:7px;vertical-align:top}code{font-size:.85em}.error{color:#8c1818}details{margin-top:12px}footer{color:#36544e;font-size:.85rem}@media(max-width:720px){.layout{display:block}main{padding:12px}header{padding:18px}}
+:root{--canvas:#f3f2ef;--paper:#fffefc;--ink:#191a28;--muted:#525569;--line:#e1dfdf;--violet:#4636a7;--focus:#5c46ce;--plum:#1a1934;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:1rem}
+body{margin:0;background:var(--canvas);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:inherit} :where(a,button,input,select,textarea,summary):focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.skip{position:absolute;z-index:2;top:8px;left:8px;padding:.7rem;background:var(--paper);transform:translateY(-150%)}.skip:focus{transform:none}
+.shell{max-width:1260px;margin:auto;padding:0 clamp(16px,3.5vw,42px)}
+.mast{min-height:66px;display:flex;gap:12px;justify-content:space-between;align-items:center}
+.brand,.navlinks a{text-decoration:none}.brand{display:inline-flex;align-items:center;gap:9px;font-weight:750;letter-spacing:-.025em}.brand svg{width:27px;height:27px;color:var(--violet);fill:currentColor}.mast-note{font-weight:500;color:var(--muted);font-size:.81rem;letter-spacing:0}
+.navlinks{display:flex;gap:clamp(10px,2.2vw,28px);color:var(--muted);font-size:.88rem;font-weight:650}.navlinks a{padding:8px 0}.navlinks a:hover{text-decoration:underline;color:var(--violet)}
+.hero{display:grid;grid-template-columns:1fr .95fr;align-items:center;overflow:hidden;min-height:245px;border-radius:22px;background:linear-gradient(120deg,#18172e 25%,#25234a 100%);color:#f6f5ff;padding:26px clamp(23px,5vw,61px);isolation:isolate;position:relative}
+.hero-copy{position:relative;z-index:1}.mono{font-family:var(--mono);font-size:.71rem;letter-spacing:.075em}.hero-kicker{display:flex;align-items:center;gap:8px;font-weight:650;color:#c4c2fd;margin:0 0 12px}.hero-kicker span{display:block;width:7px;height:7px;border-radius:50%;background:#c6bdff;box-shadow:0 0 0 4px #c6bdff20}
+h1,h2,h3,p{margin:0}.hero h1{font:760 clamp(2.45rem,5.65vw,4.95rem)/.91 system-ui,sans-serif;letter-spacing:-.085em}.hero h1 span{color:#d4caff}.hero-desc{color:#dfddf4;font-size:.98rem;max-width:32ch;margin-top:15px}
+.hero-art{width:100%;max-height:216px;display:block}.desktop-break{display:none}
+.scenarios{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap;padding:16px 2px 17px}
+.scenario-title{text-transform:uppercase;font-weight:700;color:var(--muted)}.scenario-buttons{display:flex;gap:7px;flex-wrap:wrap}
+button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid transparent;font-weight:680;min-height:42px}
+.scenario-buttons button{border-color:#ddd9e6;border-radius:30px;background:#faf9fb;color:#46445a;padding:6px 13px;min-height:37px;font-size:.82rem;display:inline-flex;align-items:center;gap:6px}
+.scenario-buttons button:hover,.scenario-buttons button[aria-pressed=true]{color:#3a2a94;border-color:#ada0ee;background:#eae5ff}.scenario-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#826fde}.scenario-buttons button[data-case="Contradiction"] .scenario-dot{background:#ca655b}
+.workbench,.secondary-grid{display:grid;grid-template-columns:minmax(270px,.8fr) minmax(0,1.2fr);gap:15px;align-items:start}
+.secondary-grid{grid-template-columns:minmax(0,1.2fr) minmax(270px,.8fr);margin-top:15px}
+.panel{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,2.2vw,25px);box-shadow:0 2px 2px #1a193307}
+.section-index{text-transform:uppercase;color:#5444a1;font-weight:750;margin:0 0 7px}
+h2{font-size:clamp(1.25rem,2.5vw,1.68rem);line-height:1.12;letter-spacing:-.045em}.description{font-size:.87rem;color:var(--muted);margin:7px 0 15px}
+label{display:block;margin:9px 0 0;font-size:.81rem;color:#373747;font-weight:675;min-width:0}
+input,select,textarea{margin-top:4px;display:block;width:100%;min-width:0;border:1px solid #d8d5df;border-radius:7px;background:#fdfcfe;color:var(--ink);padding:8px 9px;min-height:41px;font-size:.89rem}
+textarea{resize:vertical}input::placeholder,textarea::placeholder{color:#6d6b7e}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.primary,.secondary{margin-top:12px;padding:7px 12px;border-radius:8px;display:inline-flex;align-items:center;gap:9px;font-size:.87rem}
+.primary{background:var(--violet);color:white}.primary:hover{background:#382788}.secondary{background:#eeebfa;color:#3c2d89;border-color:#e4ddf8}.secondary:hover{background:#e7e0fa}
+.shortcut-box{margin-top:15px;border-top:1px solid var(--line);padding-top:11px}.shortcut-box summary{cursor:pointer;font-size:.84rem;font-weight:690;color:var(--violet)}.hint{margin-top:6px;color:var(--muted);font-size:.77rem}
+.answer-card{margin-top:14px;padding:15px 17px;background:#f1eefb;border:1px solid #e2daf8;border-radius:12px;display:grid;gap:4px;overflow-wrap:anywhere}
+.answer-card[data-status=supported]{background:#eeebfc;border-color:#ddd5f9}.answer-card[data-status=conflict],.answer-card[data-status=dependency_gap],.answer-card[data-status=error]{background:#fff0eb;border-color:#efcabf}
+.result-chip{display:flex;align-items:center;gap:7px;font-weight:790;text-transform:uppercase;color:#493a94}.result-chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.answer-card:is([data-status=conflict],[data-status=dependency_gap],[data-status=error]) .result-chip{color:#9c3b2e}
+.answer-main{font-size:clamp(1.45rem,3.65vw,2.65rem);font-weight:760;letter-spacing:-.055em;line-height:1.1}.answer-details{font-size:.83rem;color:#49465d;margin-top:4px}.interpreted{font-size:.82rem;color:#49465d}
+.evidence-header{margin:16px 0 8px;display:flex;align-items:baseline;justify-content:space-between;gap:8px}.evidence-header h3{font-size:.97rem}.evidence-header span{color:var(--muted);text-transform:uppercase}
+.evidence-list,.relations{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.evidence-list li{display:grid;grid-template-columns:1fr max-content;align-items:start;gap:0 8px;border:1px solid var(--line);border-radius:8px;padding:8px 11px;overflow-wrap:anywhere}
+.claim-text{font-weight:740;font-size:.89rem}.claim-source,.validity{font-size:.77rem;color:var(--muted);grid-column:1/-1}.validity{font-family:var(--mono);font-size:.7rem;margin-top:2px}
+.claim-state,.rel-label{font-family:var(--mono);font-size:.66rem;font-weight:700;text-transform:uppercase;border-radius:5px;padding:3px 6px;color:#54478b;background:#ede8fa;white-space:nowrap}
+.claim-state[data-active=false]{color:#58596b;background:#edecf1}.claim-state[data-gap=true],.rel-label[data-relation=conflicts]{background:#fbe7df;color:#9c3b2e}
+.evidence-empty,.metric{color:var(--muted);font-size:.77rem}.metric{margin-top:11px;font-size:.69rem;letter-spacing:0}
+.relations li{display:grid;grid-template-columns:minmax(0,1fr) max-content minmax(0,1fr);gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:9px;font-size:.82rem;overflow-wrap:anywhere}.relations strong,.relations small{display:block}.relations small{color:var(--muted);margin-top:2px}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;padding:18px 2px 25px;color:var(--muted);font-size:.76rem}
+#outcome:not(:empty){margin-top:8px;color:#3c326c;font-size:.83rem;overflow-wrap:anywhere}#outcome.error{color:#9b3b31}
+@media(max-width:850px){.hero h1{font-size:clamp(2.3rem,6.7vw,4.1rem)}.desktop-break{display:initial}.workbench,.secondary-grid{grid-template-columns:minmax(234px,.85fr) minmax(0,1.15fr)}}
+@media(max-width:640px){.mast{min-height:57px}.mast-note{display:none}.navlinks{font-size:.77rem;gap:11px}.brand{font-size:.91rem}.brand svg{width:22px;height:22px}.hero{grid-template-columns:1fr;min-height:190px;padding:21px}.hero-art{position:absolute;right:-20%;top:10px;width:68%;height:180px;opacity:.45;z-index:0}.hero-desc{max-width:28ch;font-size:.85rem}.hero h1{font-size:clamp(2.35rem,10vw,3.4rem)}.workbench,.secondary-grid{grid-template-columns:1fr;gap:11px}.secondary-grid{margin-top:11px}.scenarios{gap:6px 9px;padding:11px 1px}.scenario-title{width:100%}.scenario-buttons button{min-height:41px}.panel{padding:15px}.answer-card{padding:11px 13px}.relations li{grid-template-columns:1fr;gap:5px}.rel-label{width:max-content}.desktop-break{display:initial}}
+@media(max-width:360px){.form-grid{grid-template-columns:1fr}.navlinks{gap:7px}.shell{padding:0 12px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
-<main>
-<header><p class="eyebrow">SpectoV · SNH-AI-03 · Working draft</p><h1>MemoryMesh</h1><p>See what was true, when it was true, and where it came from.</p></header>
-<div class="layout">
-<section><h2>Retrieve evidence</h2>
-<div id="cases" aria-label="Example queries"></div>
-<form id="shortcut">
-<label>Question shortcut <input name="question" maxlength="540" placeholder="What is the return window for Harbor Helpdesk in UK web?" required></label>
-<button type="submit">Interpret and check</button></form>
-<details><summary>Supported question format</summary><p>What is [attribute] for [entity] in [context] as of YYYY-MM-DD? Omit the date to use today. This matches a fixed template, not a language model.</p></details>
-<form id="query"><div class="group">
-<label>Entity <input name="entity" value="Harbor Helpdesk" required></label>
-<label>Attribute <input name="attribute" value="return window" required></label>
-<label>Context <input name="context" value="UK web" required></label>
-<label>As-of date <input name="as_of" type="date" value="2026-12-03"></label>
-</div><button type="submit">Check memory</button></form>
-<div class="result" id="answer" role="status"></div>
-<div id="evidence" class="overflow"></div>
-</section>
-<section><h2>Add a claim</h2>
-<form id="ingest"><div class="group">
-<label>Entity <input name="entity" value="Harbor Helpdesk" maxlength="160" required></label>
-<label>Attribute <input name="attribute" value="return window" maxlength="160" required></label>
-<label>Context <input name="context" value="UK web" maxlength="160" required></label>
-<label>Value <input name="value" placeholder="e.g. 45 days" maxlength="160" required></label>
-<label>Effective date <input name="effective" type="date" required></label>
-<label>Confidence <input name="confidence" type="number" value="0.9" min="0" max="1" step="0.01" required></label>
-</div><label>Source label <input name="source" placeholder="e.g. Synthetic handbook v3" maxlength="160" required></label>
-<label>Explicitly replaces <select name="replaces"><option value="">No replacement</option></select></label>
-<label>Depends on <select name="depends_on"><option value="">No dependency</option></select></label>
-<button type="submit">Add claim</button><p id="outcome" role="status"></p></form>
-</section>
-</div>
-<section><h2>Memory graph</h2><p>Edges record revisions, supporting evidence, disagreements and dependencies.</p><div id="edges" class="overflow"></div></section>
-<footer>Local-only AI-assisted working draft. All demo records are fictional. No AI service is called at runtime.</footer>
+</head>
+<body>
+<a class="skip" href="#workbench">Skip to workbench</a>
+<main class="shell">
+  <nav class="mast" aria-label="Workbench sections">
+    <a href="#top" class="brand" aria-label="MemoryMesh home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m5 21 11-13 11 13M5 21h22M16 8v17" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="5" cy="21" r="2.4"/><circle cx="27" cy="21" r="2.4"/><circle cx="16" cy="8" r="2.4"/><circle cx="16" cy="25" r="2.4"/></svg>MemoryMesh<span class="mast-note"> / Research tools</span></a>
+    <div class="navlinks"><a href="#workbench">Lookup</a><a href="#relationships">Graph</a><a href="#contribute">Add claim</a></div>
+  </nav>
+  <header class="hero" id="top">
+    <div class="hero-copy">
+      <p class="mono hero-kicker"><span></span> SPECTOV · SNH-AI-03</p>
+      <h1>Evidence<br class="desktop-break"> workbench<span>.</span></h1>
+      <p class="hero-desc">Find what was true on a given date, trace the source, and see where claims disagree.</p>
+    </div>
+    <svg aria-hidden="true" class="hero-art" viewBox="0 0 490 260" fill="none">
+      <defs><pattern id="dotgrid" width="23" height="23" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#8c98fc" opacity=".36"/></pattern><radialGradient id="halo"><stop stop-color="#726cf5" stop-opacity=".32"/><stop offset="1" stop-color="#726cf5" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" width="480" height="250" fill="url(#dotgrid)"/>
+      <ellipse cx="265" cy="127" rx="204" ry="120" fill="url(#halo)"/>
+      <ellipse cx="257" cy="132" rx="176" ry="79" stroke="#7983b8" stroke-opacity=".30" stroke-dasharray="3 7"/>
+      <ellipse cx="257" cy="132" rx="101" ry="103" transform="rotate(-37 257 132)" stroke="#7983b8" stroke-opacity=".34"/>
+      <path d="M105 140 169 75 262 132 332 65 402 127 331 190 262 132 176 197 105 140M169 75l7 122m156-132-1 125" stroke="#7e89ff" stroke-width="1.4" stroke-opacity=".75"/>
+      <path d="M262 132 402 127M262 132l-72-98" stroke="#fba995" stroke-width="1.5" stroke-dasharray="4 5"/>
+      <circle cx="262" cy="132" r="30" fill="#a29cff" fill-opacity=".12" stroke="#a29cff" stroke-opacity=".34"/>
+      <circle cx="262" cy="132" r="17" fill="#c1bbff" stroke="#fff" stroke-width="1.8"/><circle cx="262" cy="132" r="5" fill="#28224f"/>
+      <g fill="#171936" stroke="#b1aeff" stroke-width="1.7"><circle cx="105" cy="140" r="8"/><circle cx="169" cy="75" r="7"/><circle cx="176" cy="197" r="8"/><circle cx="332" cy="65" r="8"/><circle cx="331" cy="190" r="9"/></g>
+      <circle cx="402" cy="127" r="9" fill="#ffaf9d"/><circle cx="190" cy="34" r="5" fill="#ffaf9d"/>
+      <text x="346" y="59" fill="#c0c1e5" font-family="monospace" font-size="11" letter-spacing="1">SOURCE</text><text x="343" y="205" fill="#c0c1e5" font-family="monospace" font-size="11" letter-spacing="1">REVISION</text><text x="369" y="154" fill="#ffb5a9" font-family="monospace" font-size="11" letter-spacing="1">CONFLICT</text>
+    </svg>
+  </header>
+  <section class="scenarios" aria-label="Demo scenarios">
+    <span class="mono scenario-title">Try a scenario</span>
+    <div id="cases" class="scenario-buttons"></div>
+  </section>
+  <div class="workbench" id="workbench">
+    <section class="panel query-panel" aria-labelledby="query-title">
+      <p class="mono section-index">01 / Query</p>
+      <h2 id="query-title">Retrieve evidence</h2>
+      <p class="description">Search an entity, field and context, on a date you choose.</p>
+      <form id="query">
+        <label>Entity <input name="entity" value="Harbor Helpdesk" required></label>
+        <label>Attribute <input name="attribute" value="return window" required></label>
+        <div class="form-grid">
+          <label>Context <input name="context" value="UK web" required></label>
+          <label>As-of date <input name="as_of" type="date" value="2026-12-03"></label>
+        </div>
+        <button class="primary" type="submit">Check memory <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M4 12 12 4m-6 0h6v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </form>
+      <details class="shortcut-box">
+        <summary>Ask a question instead</summary>
+        <form id="shortcut">
+          <label for="question">Question shortcut</label>
+          <textarea id="question" name="question" maxlength="540" rows="3" placeholder="What is the return window for Harbor Helpdesk in UK web?" required></textarea>
+          <p class="hint">Use “What is [attribute] for [entity] in [context]?” Add “as of YYYY-MM-DD” for a past date. This uses a fixed pattern, not an AI model.</p>
+          <button class="secondary" type="submit">Interpret and check</button>
+        </form>
+      </details>
+    </section>
+    <section class="panel answer-panel" aria-labelledby="answer-title">
+      <p class="mono section-index">02 / Result</p>
+      <h2 id="answer-title">Memory record</h2>
+      <div class="answer-card" id="answer" role="status" aria-atomic="true"><p>Loading demo evidence…</p></div>
+      <div class="evidence-header"><h3>Source evidence</h3><span class="mono" id="evidence-count"></span></div>
+      <div id="evidence"></div>
+      <p class="metric mono" id="metrics"></p>
+    </section>
+  </div>
+  <div class="secondary-grid">
+    <section class="panel graph-panel" id="relationships" aria-labelledby="graph-title">
+      <p class="mono section-index">03 / Relationships</p>
+      <h2 id="graph-title">Memory graph</h2>
+      <p class="description">See how claims revise, support, conflict with, or depend on one another.</p>
+      <div id="edges"></div>
+    </section>
+    <section class="panel contribute-panel" id="contribute" aria-labelledby="contribute-title">
+      <p class="mono section-index">04 / Ingest</p>
+      <h2 id="contribute-title">Add a claim</h2>
+      <p class="description">Add fictional evidence or explicitly revise a prior claim.</p>
+      <form id="ingest">
+        <div class="form-grid">
+          <label>Entity <input name="entity" value="Harbor Helpdesk" maxlength="160" required></label>
+          <label>Attribute <input name="attribute" value="return window" maxlength="160" required></label>
+          <label>Context <input name="context" value="UK web" maxlength="160" required></label>
+          <label>Value <input name="value" placeholder="e.g. 45 days" maxlength="160" required></label>
+          <label>Effective date <input name="effective" type="date" required></label>
+          <label>Confidence <input name="confidence" type="number" value="0.9" min="0" max="1" step="0.01" required></label>
+        </div>
+        <label>Source label <input name="source" placeholder="e.g. Synthetic handbook v3" maxlength="160" required></label>
+        <label>Explicitly replaces <select name="replaces"><option value="">No replacement</option></select></label>
+        <label>Depends on <select name="depends_on"><option value="">No dependency</option></select></label>
+        <button class="primary" type="submit">Add claim <span aria-hidden="true">+</span></button>
+        <p id="outcome" role="status" aria-atomic="true"></p>
+      </form>
+    </section>
+  </div>
+  <footer><span>MemoryMesh · AI-assisted working draft</span><span>Synthetic records only · No runtime model</span></footer>
 </main>
 <script>
-const byId=id=>document.getElementById(id);
-const query=byId('query'), ingest=byId('ingest');
-function node(tag, text){ const el=document.createElement(tag); if(text!==undefined) el.textContent=text; return el; }
-function table(target, headers, rows) {
- const t=node('table'), head=t.createTHead(), titles=head.insertRow();
- for(const h of headers)titles.append(node('th',h));
- const body=t.createTBody();
- for(const cells of rows){const row=body.insertRow(); for(const c of cells) row.insertCell().textContent=c;}
- target.replaceChildren(t);
+const byId=id=>document.getElementById(id), query=byId('query'), ingest=byId('ingest');
+const make=(tag,value,className)=>{
+ const el=document.createElement(tag);
+ if(value!==undefined)el.textContent=value;
+ if(className)el.className=className;
+ return el;
+};
+const queryFields=['entity','attribute','context','as_of'];
+let version=0;
+function selectScenario(name){
+ for(const button of byId('cases').querySelectorAll('button')){
+  button.setAttribute('aria-pressed',String(button.dataset.case===name));
+ }
 }
-async function api(url, options){
- const res=await fetch(url,options), data=await res.json();
- if(!res.ok)throw new Error(data.error ?? res.statusText);
+async function api(url,options){
+ const response=await fetch(url,options), data=await response.json();
+ if(!response.ok)throw new Error(data.error??response.statusText);
  return data;
 }
-const names={supported:'Supported by evidence',conflict:'Conflict: no answer selected',unknown:'No evidence on this date',dependency_gap:'Dependency gap: no answer selected'};
-let requestVersion = 0;
-async function run(question){
- const version=++requestVersion;
- const target=byId('answer'), mark=performance.now();
- try{
-  const values=new URLSearchParams(question ? {question} : [...new FormData(query)].filter(([,v])=>v));
-  const data=await api('/api/query?'+values);
-  if(version !== requestVersion)return;
-  if(question)for(const field of ['entity','attribute','context','as_of'])query.elements.namedItem(field).value=data.parsed_query[field] ?? '';
-  const elapsed=(performance.now()-mark).toFixed(2);
-  target.dataset.status=data.status;
-  target.replaceChildren(node('strong',names[data.status]+(data.answer ? ': '+data.answer : '')),
-    node('p','As of '+data.as_of+(data.confidence===null?'':' · confidence '+data.confidence.toFixed(2))));
-  if(question)target.append(node('p','Interpreted as: '+[data.parsed_query.entity,data.parsed_query.attribute,data.parsed_query.context].join(' · ')));
-  const note=node('p','Browser request + decode: '+elapsed+' ms · server: '+data.server_ms+' ms · runtime tokens: N/A');
-  note.className='metric';target.append(note);
-  table(byId('evidence'),['Claim','Source','Validity','State'],data.evidence.map(c=>[
-    c.value,c.source,c.effective+' → '+(c.valid_until_exclusive??'open'),
-    c.active?(c.dependency_ok?'Active':'Dependency invalid'):'Not active'
-  ]));
- }catch(error){if(version===requestVersion){delete target.dataset.status;target.replaceChildren(node('p',error.message));byId('evidence').replaceChildren();}}
-}
-async function graph(){
- const data=await api('/api/graph'), lookup=new Map(data.nodes.map(n=>[n.id,n]));
- const title=n=>n.attribute+': '+n.value+' ('+n.context+')';
- for(const field of ['replaces','depends_on']){
-  const select=ingest.elements.namedItem(field), selected=select.value;
-  select.replaceChildren(new Option(field==='replaces'?'No replacement':'No dependency',''),
-     ...data.nodes.map(n=>new Option(title(n)+' · '+n.source,n.id)));
-  if(lookup.has(selected))select.value=selected;
+const resultStates={
+ supported:['Supported by evidence',''],
+ conflict:['Conflicting sources','No answer selected'],
+ unknown:['No matching evidence','No answer found'],
+ dependency_gap:['Dependency gap','No answer selected']
+};
+function renderEvidence(evidence){
+ byId('evidence-count').textContent=evidence.length+' '+(evidence.length===1?'record':'records');
+ if(!evidence.length){
+  byId('evidence').replaceChildren(make('p','No claims match this entity, attribute and context.','evidence-empty'));
+  return;
  }
- table(byId('edges'),['From','Relationship','To'],data.edges.map(e=>[title(lookup.get(e.from)),e.relation.replaceAll('_',' '),title(lookup.get(e.to))]));
+ const list=make('ul',undefined,'evidence-list');
+ for(const item of evidence){
+  const row=make('li');
+  const state=make('span',item.active?(item.dependency_ok?'Active':'Dependency gap'):'Not active','claim-state');
+  state.dataset.active=String(item.active);
+  state.dataset.gap=String(item.active&&!item.dependency_ok);
+  const end=item.valid_until_exclusive ? ' to '+item.valid_until_exclusive+' (exclusive)' : ' onward';
+  row.append(make('span',item.value,'claim-text'),state,make('span','Source: '+item.source+' · confidence '+item.confidence.toFixed(2),'claim-source'),
+    make('span','Valid from '+item.effective+end,'validity'));
+  list.append(row);
+ }
+ byId('evidence').replaceChildren(list);
 }
-byId('shortcut').addEventListener('submit',e=>{e.preventDefault();run(new FormData(e.currentTarget).get('question'));});
-query.addEventListener('submit',e=>{e.preventDefault();run();});
-ingest.addEventListener('submit',async e=>{
- e.preventDefault(); const outcome=byId('outcome');
+async function run({question,scenario}={}){
+ const request=++version, target=byId('answer'), started=performance.now();
+ selectScenario(scenario);
+ target.setAttribute('aria-busy','true');
  try{
-  const data=await api('/api/claims',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(ingest)))});
-  outcome.className='';outcome.textContent='Decision: '+data.decision.replaceAll('_',' ')+' · '+data.id;
-  await graph();await run();
+  const values=new URLSearchParams(question !== undefined ? {question} : [...new FormData(query)].filter(([,value])=>value));
+  const result=await api('/api/query?'+values);
+  if(request!==version)return;
+  if(question!==undefined){
+   for(const field of queryFields)query.elements.namedItem(field).value=result.parsed_query[field]??'';
+  }
+  const elapsed=(performance.now()-started).toFixed(2);
+  const [status,fallback]=resultStates[result.status]??resultStates.unknown;
+  target.dataset.status=result.status;
+  target.replaceChildren(make('p',status,'mono result-chip'),make('p',result.answer??fallback,'answer-main'),
+   make('p','As of '+result.as_of+(result.confidence===null?'':' · confidence '+result.confidence.toFixed(2)),'answer-details'));
+  if(question!==undefined)target.append(make('p','Interpreted as: '+queryFields.slice(0,3).map(field=>result.parsed_query[field]).join(' · '),'interpreted'));
+  renderEvidence(result.evidence);
+  byId('metrics').textContent='Browser request + decode: '+elapsed+' ms · server: '+result.server_ms+' ms · runtime tokens: N/A';
+ }catch(error){
+  if(request!==version)return;
+  target.dataset.status='error';
+  target.replaceChildren(make('p','Query not run','mono result-chip'),make('p',error.message,'answer-details'));
+  byId('evidence').replaceChildren();byId('evidence-count').textContent='';byId('metrics').textContent='';
+ }finally{
+  if(request===version)target.removeAttribute('aria-busy');
+ }
+}
+const nodeTitle=node=>node.attribute+': '+node.value+' ('+node.context+')';
+const relationNames={revises:'Revises',depends_on:'Depends on',conflicts:'Conflicts',corroborates:'Corroborates'};
+async function graph(){
+ const data=await api('/api/graph'), lookup=new Map(data.nodes.map(node=>[node.id,node]));
+ for(const field of ['replaces','depends_on']){
+  const select=ingest.elements.namedItem(field), value=select.value;
+  select.replaceChildren(new Option(field==='replaces'?'No replacement':'No dependency',''),
+    ...data.nodes.map(node=>new Option(nodeTitle(node)+' · '+node.source,node.id)));
+  if(lookup.has(value))select.value=value;
+ }
+ const list=make('ul',undefined,'relations');
+ for(const edge of data.edges){
+  const from=lookup.get(edge.from), to=lookup.get(edge.to), row=make('li');
+  const cell=node=>{
+   const span=make('span');span.append(make('strong',nodeTitle(node)),make('small',node.source));return span;
+  };
+  const label=make('span',relationNames[edge.relation]??edge.relation,'rel-label');label.dataset.relation=edge.relation;
+  row.append(cell(from),label,cell(to));list.append(row);
+ }
+ byId('edges').replaceChildren(data.edges.length?list:make('p','No relationships recorded yet.','evidence-empty'));
+}
+byId('shortcut').addEventListener('submit',event=>{
+ event.preventDefault();run({question:new FormData(event.currentTarget).get('question')});
+});
+query.addEventListener('submit',event=>{event.preventDefault();run();});
+query.addEventListener('input',()=>selectScenario());
+ingest.addEventListener('submit',async event=>{
+ event.preventDefault();
+ const outcome=byId('outcome'), submit=event.submitter??ingest.querySelector('button[type=submit]');
+ submit.disabled=true;
+ try{
+  const result=await api('/api/claims',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(ingest)))});
+  outcome.className='';outcome.textContent='Decision: '+result.decision.replaceAll('_',' ')+' · '+result.id;
+  try{await graph();await run();}catch{outcome.textContent+=' · Reload to refresh the graph.';}
  }catch(error){outcome.className='error';outcome.textContent=error.message;}
+ finally{submit.disabled=false;}
 });
 async function launch(){
- for(const demo of await api('/api/cases')){
-  const b=node('button',demo.name);b.type='button';b.onclick=()=>{
-   for(const field of ['entity','attribute','context','as_of'])query.elements.namedItem(field).value=demo[field];
-   run();
-  };byId('cases').append(b);
+ const cases=await api('/api/cases');
+ for(const demo of cases){
+  const button=make('button');button.type='button';button.dataset.case=demo.name;
+  const dot=make('span',undefined,'scenario-dot');dot.setAttribute('aria-hidden','true');
+  button.append(dot,make('span',demo.name));
+  button.addEventListener('click',()=>{
+   for(const field of queryFields)query.elements.namedItem(field).value=demo[field];
+   run({scenario:demo.name});
+  });
+  byId('cases').append(button);
  }
- ingest.elements.namedItem('effective').value=new Date().toISOString().slice(0,10);
- await graph();await run();
+ const now=new Date();now.setMinutes(now.getMinutes()-now.getTimezoneOffset());
+ ingest.elements.namedItem('effective').value=now.toISOString().slice(0,10);
+ await Promise.all([graph().catch(error=>{byId('edges').textContent=error.message;}),run({scenario:cases[0]?.name})]);
 }
-launch().catch(error=>{byId('answer').textContent=error.message;});
+launch().catch(error=>{byId('answer').dataset.status='error';byId('answer').textContent=error.message;});
 </script>
+</body>
 </html>
